@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GuardianSOS - Emergency Response Web App</title>
+    <meta name="theme-color" content="#ef4444">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GuardianSOS">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Premium background elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Floating Dispatched Banner -->
+        <div id="dispatched-banner" class="dispatched-banner hidden">
+            <div class="banner-content">
+                <i class="fa-solid fa-truck-medical banner-icon animate-pulse-mic"></i>
+                <div class="banner-text">
+                    <h4>Help is En Route!</h4>
+                    <p id="banner-eta-text">Ambulance arriving in 4 mins</p>
+                </div>
+            </div>
+            <button id="banner-track-btn" class="banner-track-btn">Track</button>
+        </div>
+        <!-- Top Header Status Bar -->
+        <header class="app-header">
+            <div class="brand">
+                <i class="fa-solid fa-shield-halved brand-logo"></i>
+                <h1>Guardian<span>SOS</span></h1>
+            </div>
+            <div class="header-right-actions">
+                <button id="lockscreen-demo-btn" class="header-action-btn demo-badge-btn">
+                    <i class="fa-solid fa-mobile-retro"></i> <span>Lock Screen Demo</span>
+                </button>
+                <button id="review-mode-btn" class="header-action-btn review-badge-btn">
+                    <i class="fa-solid fa-graduation-cap"></i> <span>Review Setup</span>
+                </button>
+                <button id="pwa-install-btn" class="header-action-btn pwa-badge-btn hidden">
+                    <i class="fa-solid fa-download"></i> <span>Install App</span>
+                </button>
+                <button id="lockscreen-guide-btn" class="header-action-btn lockscreen-badge-btn">
+                    <i class="fa-solid fa-mobile-screen-button"></i> <span>Lock Screen</span>
+                </button>
+                <div id="connection-status" class="status-badge status-ready">
+                    <span class="status-dot"></span>
+                    <span class="status-text">System Active</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <!-- DASHBOARD TAB -->
+            <section id="tab-dashboard" class="tab-content active">
+                <div class="welcome-banner">
+                    <h2>Personal Safety Shield</h2>
+                    <p>In case of emergency, press the button below. Your contacts will receive your details and live coordinates.</p>
+                </div>
+
+                <div class="sos-trigger-container">
+                    <button id="sos-btn" class="sos-btn">
+                        <span class="sos-text">SOS</span>
+                        <span class="sos-subtext">Tap to Trigger</span>
+                        <div class="sos-pulse-ring"></div>
+                        <div class="sos-pulse-ring-2"></div>
+                    </button>
+                </div>
+
+                <div class="quick-status-grid">
+                    <div class="status-card" id="card-gps" style="cursor: pointer;" title="Click to view live GPS Map">
+                        <i class="fa-solid fa-location-crosshairs icon-gps"></i>
+                        <div class="card-details">
+                            <h3>GPS Precision</h3>
+                            <p id="gps-status-txt">Acquiring signal...</p>
+                            <span id="gps-address-txt" style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;"></span>
+                        </div>
+                    </div>
+                    <div class="status-card" id="card-contacts-count" style="cursor: pointer;" title="Click to manage Emergency Contacts">
+                        <i class="fa-solid fa-users icon-contacts"></i>
+                        <div class="card-details">
+                            <h3>Emergency Contacts</h3>
+                            <p id="contacts-count-txt">0 Contacts Configured</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="siren-control-card">
+                    <div class="siren-info">
+                        <i class="fa-solid fa-bullhorn siren-icon"></i>
+                        <div>
+                            <h4>Dynamic Audio Siren</h4>
+                            <p>Synthesizes a high-frequency alarm</p>
+                        </div>
+                    </div>
+                    <button id="test-siren-btn" class="secondary-btn">
+                        <i class="fa-solid fa-play"></i> Test Alarm
+                    </button>
+                </div>
+
+                <div class="lockscreen-banner-card">
+                    <div class="lockscreen-banner-info">
+                        <i class="fa-solid fa-shield-halved lockscreen-banner-icon"></i>
+                        <div>
+                            <h4>Lock Screen Emergency Shield</h4>
+                            <p id="lockscreen-banner-status-txt">Persistent SOS button visible on Lock Screen</p>
+                        </div>
+                    </div>
+                    <label class="switch" title="Toggle Lock Screen Emergency Banner">
+                        <input type="checkbox" id="lockscreen-banner-toggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="voice-trigger-control-card">
+                    <div class="voice-trigger-info">
+                        <i class="fa-solid fa-microphone-lines voice-icon animate-pulse-mic"></i>
+                        <div>
+                            <h4>Voice Trigger Activation</h4>
+                            <p>Speak "help help help" to activate SOS</p>
+                        </div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="voice-trigger-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="fake-call-control-card">
+                    <div class="fake-call-info">
+                        <i class="fa-solid fa-phone-volume voice-icon"></i>
+                        <div>
+                            <h4>Simulated Escort Call</h4>
+                            <p>Trigger a fake call to safely deter threats</p>
+                        </div>
+                    </div>
+                    <button id="trigger-fake-call-dashboard-btn" class="primary-btn call-trigger-btn">
+                        <i class="fa-solid fa-phone"></i> Call Me
+                    </button>
+                </div>
+
+                <div class="fake-call-control-card" style="border-color: rgba(16, 185, 129, 0.25); background: linear-gradient(135deg, rgba(16, 185, 129, 0.02) 0%, rgba(16, 185, 129, 0.06) 100%);">
+                    <div class="fake-call-info">
+                        <i class="fa-solid fa-truck-medical voice-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1);"></i>
+                        <div>
+                            <h4 style="color: #34d399;">Simulate Ambulance Tracking</h4>
+                            <p>Track a simulated 3D ambulance arriving in real-time</p>
+                        </div>
+                    </div>
+                    <button id="trigger-ambulance-demo-btn" class="primary-btn call-trigger-btn" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #34d399;">
+                        <i class="fa-solid fa-map-location-dot"></i> Track Demo
+                    </button>
+                </div>
+            </section>
+
+            <!-- MAP TAB -->
+            <section id="tab-map" class="tab-content">
+                <div class="section-header">
+                    <h2>Live Tracking Map</h2>
+                    <p>Your coordinates are tracked in real-time. Only shared during alerts.</p>
+                </div>
+
+                <div class="map-wrapper">
+                    <div id="leaflet-map"></div>
+                    <div class="map-overlay-coords">
+                        <div class="coord-item">
+                            <span class="coord-label">Latitude:</span>
+                            <span id="coord-lat" class="coord-val">--.-----</span>
+                        </div>
+                        <div class="coord-item">
+                            <span class="coord-label">Longitude:</span>
+                            <span id="coord-lng" class="coord-val">--.-----</span>
+                        </div>
+                        <div class="coord-item">
+                            <span class="coord-label">Accuracy:</span>
+                            <span id="coord-acc" class="coord-val">-- m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="map-actions">
+                    <button id="recenter-map-btn" class="glass-btn">
+                        <i class="fa-solid fa-location-arrow"></i> Recenter Map
+                    </button>
+                    <button id="copy-coords-btn" class="glass-btn">
+                        <i class="fa-solid fa-copy"></i> Copy Coordinates
+                    </button>
+                </div>
+            </section>
+
+            <!-- AI ASSISTANT TAB -->
+            <section id="tab-ai-assistant" class="tab-content">
+                <div class="section-header">
+                    <h2>Guardian AI Guard</h2>
+                    <p>Dynamic AI threat triage, calming guide, and multimodal incident reporting.</p>
+                </div>
+
+                <!-- API Key Configuration Panel -->
+                <div class="settings-card ai-settings-collapsible">
+                    <div class="ai-settings-header" id="ai-settings-toggle">
+                        <span><i class="fa-solid fa-key"></i> Gemini API Configuration</span>
+                        <i class="fa-solid fa-chevron-down toggle-arrow"></i>
+                    </div>
+                    <div class="ai-settings-body hidden" id="ai-settings-body">
+                        <p class="settings-desc">To enable full generative safety guidance, enter your Gemini API Key. If left empty, local rule-based AI is used.</p>
+                        <div class="api-key-input-row">
+                            <input type="password" id="gemini-key-input" placeholder="Enter Gemini API Key...">
+                            <button id="save-key-btn" class="primary-btn">Save</button>
+                        </div>
+                        <span id="api-status-indicator" class="api-status-badge">Checking API Key...</span>
+                    </div>
+                </div>
+
+                <!-- Main AI Chat Log Interface -->
+                <div class="ai-chat-container glass-panel">
+                    <div id="ai-chat-log" class="ai-chat-log">
+                        <div class="chat-bubble ai-message">
+                            <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                            <div class="msg-content">
+                                <p>Hello, I am your Guardian AI Guard. Tell me what is wrong (e.g. <i>"I am lost in the woods"</i>, <i>"Someone is chasing me"</i>) or use the quick buttons below. I will provide instant guidance and prepare your SOS context.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="typing-indicator" class="typing-indicator hidden">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+
+                <!-- Suggestion Chips -->
+                <div class="chat-suggestions">
+                    <button class="suggest-chip" data-msg="Someone is following me, I feel unsafe.">🚶 Stalker Threat</button>
+                    <button class="suggest-chip" data-msg="I am having severe chest pain and trouble breathing.">🩹 Chest Pain</button>
+                    <button class="suggest-chip" data-msg="There is a kitchen stove grease fire spreading.">🔥 Stove Fire</button>
+                </div>
+
+                <!-- Audio/Vision Action Row -->
+                <div class="multimodal-actions-row">
+                    <!-- Hidden File Input for Vision -->
+                    <input type="file" id="ai-vision-file" accept="image/*" class="hidden">
+                    <button id="ai-upload-img-btn" class="multimodal-btn">
+                        <i class="fa-solid fa-camera"></i> Scan Hazard
+                    </button>
+                    
+                    <button id="ai-record-audio-btn" class="multimodal-btn">
+                        <i class="fa-solid fa-microphone"></i> Sound Listen
+                    </button>
+                </div>
+
+                <!-- Chat Input Controls -->
+                <div class="ai-input-wrapper">
+                    <button id="ai-mic-input-btn" class="chat-icon-btn" title="Voice Typing">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+                    <input type="text" id="ai-chat-input" placeholder="Describe emergency scene...">
+                    <button id="ai-send-msg-btn" class="chat-icon-btn send-btn" title="Send Message">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+
+                <!-- Calming Guide Trigger -->
+                <div class="panic-relief-trigger-card">
+                    <div class="relief-info">
+                        <i class="fa-solid fa-spa relief-icon"></i>
+                        <div>
+                            <h4>Severe Panic or Anxiety?</h4>
+                            <p>Regulate your heart rate using box breathing</p>
+                        </div>
+                    </div>
+                    <button id="open-panic-breathing-btn" class="primary-btn relief-btn">
+                        <i class="fa-solid fa-wind"></i> Calming Guide
+                    </button>
+                </div>
+            </section>
+
+            <!-- CONTACTS TAB -->
+            <section id="tab-contacts" class="tab-content">
+                <div class="section-header">
+                    <h2>Emergency Contacts</h2>
+                    <p>Add trusted contacts who should receive distress alerts and live location updates.</p>
+                </div>
+
+                <div id="contacts-list" class="contacts-list">
+                    <!-- Loaded dynamically via JS -->
+                    <div class="empty-state">
+                        <i class="fa-solid fa-user-shield empty-icon"></i>
+                        <p>No emergency contacts added yet</p>
+                        <button class="primary-btn trigger-add-contact-btn">Add Contact Now</button>
+                    </div>
+                </div>
+
+                <div class="add-contact-trigger-row">
+                    <button id="open-contact-modal-btn" class="primary-btn">
+                        <i class="fa-solid fa-plus"></i> Add New Contact
+                    </button>
+                </div>
+            </section>
+
+            <!-- MEDICAL ID TAB -->
+            <section id="tab-medical" class="tab-content">
+                <div class="section-header">
+                    <h2>Medical ID</h2>
+                    <p>Critical medical information accessible by first responders or medical staff.</p>
+                </div>
+
+                <!-- Display Mode -->
+                <div id="medical-id-display" class="medical-id-card">
+                    <div class="medical-profile-header">
+                        <div class="med-avatar">
+                            <i class="fa-solid fa-file-medical"></i>
+                        </div>
+                        <div class="med-name-details">
+                            <h3 id="display-med-name">User Name</h3>
+                            <span id="display-med-blood" class="blood-badge">Blood Type: O+</span>
+                        </div>
+                    </div>
+
+                    <div class="medical-info-grid">
+                        <div class="med-info-item">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <div>
+                                <strong>Allergies</strong>
+                                <p id="display-med-allergies">None declared</p>
+                            </div>
+                        </div>
+                        <div class="med-info-item">
+                            <i class="fa-solid fa-heart-pulse"></i>
+                            <div>
+                                <strong>Medical Conditions</strong>
+                                <p id="display-med-conditions">None declared</p>
+                            </div>
+                        </div>
+                        <div class="med-info-item">
+                            <i class="fa-solid fa-pills"></i>
+                            <div>
+                                <strong>Active Medications</strong>
+                                <p id="display-med-medications">None declared</p>
+                            </div>
+                        </div>
+                        <div class="med-info-item">
+                            <i class="fa-solid fa-note-sticky"></i>
+                            <div>
+                                <strong>Emergency Notes</strong>
+                                <p id="display-med-notes">No extra notes</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="med-card-actions">
+                        <button id="edit-medical-btn" class="glass-btn edit-btn">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit Medical ID
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Form Edit Mode (Hidden initially) -->
+                <form id="medical-id-form" class="medical-id-form glass-panel hidden">
+                    <h3>Update Medical ID</h3>
+                    
+                    <div class="form-group">
+                        <label for="med-name">Full Name</label>
+                        <input type="text" id="med-name" placeholder="John Doe" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group half-width">
+                            <label for="med-blood">Blood Group</label>
+                            <select id="med-blood">
+                                <option value="Unknown">Unknown</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="med-allergies">Allergies</label>
+                        <textarea id="med-allergies" rows="2" placeholder="e.g. Penicillin, Peanuts (or 'None')"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="med-conditions">Medical Conditions</label>
+                        <textarea id="med-conditions" rows="2" placeholder="e.g. Asthma, Diabetes (or 'None')"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="med-medications">Active Medications</label>
+                        <textarea id="med-medications" rows="2" placeholder="e.g. Albuterol inhaler (or 'None')"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="med-notes">Emergency Notes / Custom Message</label>
+                        <textarea id="med-notes" rows="3" placeholder="Any crucial details or emergency instructions..."></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary-btn">Save Information</button>
+                        <button type="button" id="cancel-medical-btn" class="secondary-btn">Cancel</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+
+        <!-- Navigation Bar -->
+        <nav class="app-nav">
+            <button class="nav-item active" data-tab="dashboard">
+                <i class="fa-solid fa-house"></i>
+                <span>Home</span>
+            </button>
+            <button class="nav-item" data-tab="map">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Map</span>
+            </button>
+            <button class="nav-item" data-tab="ai-assistant">
+                <i class="fa-solid fa-robot"></i>
+                <span>AI Guard</span>
+            </button>
+            <button class="nav-item" data-tab="contacts">
+                <i class="fa-solid fa-address-book"></i>
+                <span>Contacts</span>
+            </button>
+            <button class="nav-item" data-tab="medical">
+                <i class="fa-solid fa-id-card"></i>
+                <span>Medical ID</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- SOS ACTIVE OVERLAY MODAL -->
+    <div id="sos-overlay" class="sos-overlay hidden">
+        <div class="overlay-glow"></div>
+        <div class="overlay-content">
+            <div class="alert-header animate-pulse">
+                <i class="fa-solid fa-triangle-exclamation alert-icon"></i>
+                <h2>EMERGENCY SOS ACTIVE</h2>
+            </div>
+
+            <!-- Countdown Screen -->
+            <div id="sos-countdown-view" class="countdown-container">
+                <p>Triggering alarm and sending location broadcast in</p>
+                <div id="countdown-number" class="countdown-number">3</div>
+                <button id="cancel-sos-btn" class="abort-btn">
+                    <span>ABORT ALERT</span>
+                </button>
+            </div>
+
+            <!-- Active Screen -->
+            <div id="sos-active-view" class="active-alert-container hidden">
+                <div class="status-ribbon">
+                    <span class="pulse-beacon"></span>
+                    Alert Broadcast Running
+                </div>
+
+                <div id="alert-siren-indicator" class="siren-flash-box">
+                    <i class="fa-solid fa-volume-high siren-speaker"></i>
+                    <p>Dynamic Audio Siren Sounding</p>
+                </div>
+
+                <div class="alert-details-card glass-panel">
+                    <div class="alert-details-row">
+                        <span class="label">Status:</span>
+                        <span class="val status-red">SOS Broadcasting</span>
+                    </div>
+                    <div class="alert-details-row">
+                        <span class="label">Coordinates:</span>
+                        <span id="alert-coords-val" class="val font-mono">Loading GPS...</span>
+                    </div>
+                    <div class="alert-details-row" id="alert-sms-row">
+                        <span class="label">Emergency SMS:</span>
+                        <span id="alert-sms-status-val" class="val status-green">
+                            <i class="fa-solid fa-spinner fa-spin"></i> Preparing SMS...
+                        </span>
+                    </div>
+                </div>
+
+                <div class="broadcast-channels">
+                    <h3 id="emergency-contacts-actions-heading"><i class="fa-solid fa-user-shield"></i> Emergency Contacts Alerted</h3>
+                    <div id="dynamic-contacts-channels" class="dynamic-contacts-grid" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;"></div>
+                    <h3>Quick Share Channels</h3>
+                    <div class="channels-grid">
+                        <button id="share-native-btn" class="channel-btn native-share">
+                            <i class="fa-solid fa-share-nodes"></i> Native Share
+                        </button>
+                        <button id="share-whatsapp-btn" class="channel-btn whatsapp-share">
+                            <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                        </button>
+                        <button id="share-sms-btn" class="channel-btn sms-share">
+                            <i class="fa-solid fa-comment-sms"></i> Send SMS
+                        </button>
+                        <button id="copy-sos-link-btn" class="channel-btn copy-share">
+                            <i class="fa-solid fa-copy"></i> Copy Link
+                        </button>
+                    </div>
+                </div>
+
+                <div class="siren-overlay-controls">
+                    <button id="mute-siren-btn" class="siren-toggle-btn active">
+                        <i class="fa-solid fa-bell-slash"></i> Mute Siren Alarm
+                    </button>
+                    <button id="simulate-dispatch-btn" class="secondary-btn full-width" style="margin-bottom: 8px; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); color: #34d399;">
+                        <i class="fa-solid fa-play"></i> Simulate Ambulance Dispatch (Demo)
+                    </button>
+                    <button id="terminate-sos-btn" class="danger-btn full-width">
+                        <i class="fa-solid fa-hand-holding-medical"></i> Mark as Safe & Stop SOS
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANIC BREATHING MODAL -->
+    <div id="panic-breathing-modal" class="modal-overlay hidden">
+        <div class="modal-box glass-panel breathing-modal-box">
+            <div class="modal-header">
+                <h3>🧘 Calming Breathing Guide</h3>
+                <button id="close-breathing-btn" class="close-btn">&times;</button>
+            </div>
+            <div class="breathing-container">
+                <p class="breathing-desc">Follow the pulse to regulate your heart rate and ease anxiety.</p>
+                <div class="breathing-circle-wrapper">
+                    <div id="breathing-circle" class="breathing-circle"></div>
+                    <div class="breathing-circle-glow"></div>
+                    <span id="breathing-timer-num" class="breathing-timer-num">4</span>
+                </div>
+                <h2 id="breathing-instruction" class="breathing-instruction">Breathe In...</h2>
+                <div class="breathing-controls">
+                    <button id="breathing-music-btn" class="secondary-btn">
+                        <i class="fa-solid fa-volume-high"></i> Calming Sound Active
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAKE CALL SIMULATOR OVERLAY -->
+    <div id="fake-call-overlay" class="fake-call-overlay hidden">
+        <div class="call-glow-glow"></div>
+        <div class="call-screen-content">
+            <!-- Ringing View -->
+            <div id="call-incoming-view" class="call-incoming-view">
+                <div class="caller-avatar">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <h2 class="caller-name">Guardian Safety Escort</h2>
+                <p class="call-status-label animate-pulse-mic">Incoming Call...</p>
+                <div class="call-actions-row">
+                    <button id="decline-call-btn" class="call-btn decline">
+                        <i class="fa-solid fa-phone-slash"></i>
+                    </button>
+                    <button id="accept-call-btn" class="call-btn accept">
+                        <i class="fa-solid fa-phone"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Call View -->
+            <div id="call-active-view" class="call-active-view hidden">
+                <div class="caller-avatar mini">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <h2 class="caller-name">Guardian Safety Escort</h2>
+                <div id="call-timer" class="call-timer">00:00</div>
+                <div class="keypad-grid">
+                    <button class="keypad-btn"><i class="fa-solid fa-microphone-slash"></i><p>mute</p></button>
+                    <button class="keypad-btn"><i class="fa-solid fa-grip"></i><p>keypad</p></button>
+                    <button class="keypad-btn"><i class="fa-solid fa-volume-high"></i><p>speaker</p></button>
+                </div>
+                <button id="end-call-btn" class="call-btn decline large">
+                    <i class="fa-solid fa-phone-slash"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- OUTGOING CALL SIMULATOR OVERLAY -->
+    <div id="outgoing-call-overlay" class="fake-call-overlay hidden">
+        <div class="call-glow-glow" style="background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, rgba(7, 8, 12, 0) 70%);"></div>
+        <div class="call-screen-content">
+            <div class="caller-avatar" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); width: 100px; height: 100px; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin: 0 auto 20px auto; border: 2px solid rgba(16, 185, 129, 0.4);">
+                <i class="fa-solid fa-phone" style="color: #10b981; font-size: 40px;"></i>
+            </div>
+            <h2 id="outgoing-caller-name" class="caller-name">Calling Contact...</h2>
+            <p id="outgoing-call-status" class="call-status-label animate-pulse-mic" style="color: #10b981; font-size: 14px; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px;">Connecting...</p>
+            <div id="outgoing-call-timer" class="call-timer hidden" style="font-size: 48px; font-weight: 300; font-family: monospace; color: var(--text-primary); margin-bottom: 30px;">00:00</div>
+            
+            <div class="keypad-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 280px; margin: 0 auto 40px auto;">
+                <button class="keypad-btn" style="background: rgba(255, 255, 255, 0.05); border: none; width: 60px; height: 60px; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; color: var(--text-primary);"><i class="fa-solid fa-microphone-slash"></i><p style="font-size: 10px; margin-top: 4px; color: var(--text-secondary);">mute</p></button>
+                <button class="keypad-btn" style="background: rgba(255, 255, 255, 0.05); border: none; width: 60px; height: 60px; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; color: var(--text-primary);"><i class="fa-solid fa-grip"></i><p style="font-size: 10px; margin-top: 4px; color: var(--text-secondary);">keypad</p></button>
+                <button class="keypad-btn" style="background: rgba(255, 255, 255, 0.05); border: none; width: 60px; height: 60px; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; color: var(--text-primary);"><i class="fa-solid fa-volume-high"></i><p style="font-size: 10px; margin-top: 4px; color: var(--text-secondary);">speaker</p></button>
+            </div>
+            
+            <button id="end-outgoing-call-btn" class="call-btn decline large">
+                <i class="fa-solid fa-phone-slash"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- AMBULANCE TRACKING OVERLAY -->
+    <div id="ambulance-tracking-overlay" class="ambulance-tracking-overlay hidden">
+        <div class="tracking-glow-bg"></div>
+        <div class="tracking-content">
+            
+            <div class="tracking-header" style="position: relative; width: 100%;">
+                <button id="minimize-tracking-btn" class="close-btn" style="position: absolute; left: 0; top: 0; font-size: 20px; color: var(--color-success); border: none; background: none; cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button>
+                <div class="beacon-dot" style="margin-left: 36px;"></div>
+                <h2>HELP EN ROUTE</h2>
+            </div>
+
+            <!-- Swiggy-style ETA Card -->
+            <div class="eta-panel glass-panel animate-pulse-border">
+                <div class="eta-main">
+                    <i class="fa-solid fa-truck-medical vehicle-dispatch-icon animate-pulse-mic"></i>
+                    <div class="eta-text">
+                        <h3 id="tracking-eta-val">Arriving in 4 mins</h3>
+                        <p id="tracking-dist-val">Ambulance is 1.2 km away</p>
+                    </div>
+                </div>
+                <div class="responder-profile-card">
+                    <div class="resp-avatar"><i class="fa-solid fa-user-doctor"></i></div>
+                    <div class="resp-details">
+                        <h4>Raj & Kumar</h4>
+                        <p>Station 4 Team &bull; Active Dispatch</p>
+                    </div>
+                    <a href="tel:+15550199" class="call-responder-btn"><i class="fa-solid fa-phone"></i></a>
+                </div>
+            </div>
+
+            <!-- Live Mini Tracking Map -->
+            <div class="tracking-map-wrapper">
+                <div id="tracking-leaflet-map"></div>
+                <div class="map-loading-indicator" id="tracking-map-loading">
+                    <i class="fa-solid fa-circle-notch fa-spin"></i> Initializing Routing GPS...
+                </div>
+            </div>
+
+            <!-- Progress Timeline Checklist -->
+            <div class="tracking-timeline-card glass-panel">
+                <div class="timeline-step done">
+                    <div class="step-bullet"><i class="fa-solid fa-check"></i></div>
+                    <div class="step-text">
+                        <h4>SOS Broadcasted</h4>
+                        <p>Emergency flagged on dispatcher console</p>
+                    </div>
+                </div>
+                <div class="timeline-step current" id="step-dispatch">
+                    <div class="step-bullet"><i class="fa-solid fa-truck-moving"></i></div>
+                    <div class="step-text">
+                        <h4>Responder Dispatched</h4>
+                        <p>Ambulance driving to your live GPS pin</p>
+                    </div>
+                </div>
+                <div class="timeline-step" id="step-arrival">
+                    <div class="step-bullet"><i class="fa-solid fa-handshake-angle"></i></div>
+                    <div class="step-text">
+                        <h4>Help Arrived</h4>
+                        <p>Paramedic team onsite</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tracking-actions-panel">
+                <button id="cancel-tracking-safe-btn" class="danger-btn full-width">
+                    <i class="fa-solid fa-circle-check"></i> I am Safe - Stop Dispatch
+                </button>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- CONTACT FORM MODAL -->
+    <div id="contact-modal" class="modal-overlay hidden">
+        <div class="modal-box glass-panel">
+            <div class="modal-header">
+                <h3 id="contact-modal-title">Add Emergency Contact</h3>
+                <button id="close-contact-modal-btn" class="close-btn">&times;</button>
+            </div>
+            <form id="contact-form" class="modal-form">
+                <input type="hidden" id="contact-index">
+                <div class="form-group">
+                    <label for="contact-name">Full Name</label>
+                    <input type="text" id="contact-name" placeholder="e.g. Jane Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="contact-phone">Phone Number (with Country Code)</label>
+                    <input type="tel" id="contact-phone" placeholder="e.g. +1234567890" required>
+                </div>
+                <div class="form-group">
+                    <label for="contact-relation">Relationship</label>
+                    <input type="text" id="contact-relation" placeholder="e.g. Spouse, Father, Friend" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="primary-btn">Save Contact</button>
+                    <button type="button" id="delete-contact-btn" class="danger-btn hidden">Delete Contact</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LOCK SCREEN SHORTCUT GUIDE MODAL -->
+    <div id="lockscreen-modal" class="modal-overlay hidden">
+        <div class="modal-box glass-panel modal-lg">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-mobile-screen-button text-danger"></i> Lock Screen Shortcut Setup</h3>
+                <button id="close-lockscreen-modal-btn" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="pwa-install-banner-card" id="modal-pwa-card">
+                    <div class="pwa-card-info">
+                        <div class="pwa-icon-wrapper">
+                            <i class="fa-solid fa-mobile-screen-button pwa-icon"></i>
+                        </div>
+                        <div>
+                            <h4>Step 1: Install GuardianSOS Web App</h4>
+                            <p>To enable GuardianSOS in your phone's lock screen shortcuts (bottom corner call/camera icon), first install the app onto your phone.</p>
+                        </div>
+                    </div>
+                    <button id="modal-install-pwa-btn" class="primary-btn sm-btn"><i class="fa-solid fa-download"></i> Install App</button>
+                </div>
+
+                <div class="step-header-title">
+                    <h4>Step 2: Follow System Settings Guide for Your Device</h4>
+                    <p>Select your phone brand below to set GuardianSOS as your bottom lock screen shortcut icon:</p>
+                </div>
+
+                <div class="device-tab-bar">
+                    <button class="device-tab-btn active" data-target="os-samsung"><i class="fa-solid fa-mobile"></i> Samsung</button>
+                    <button class="device-tab-btn" data-target="os-stock"><i class="fa-brands fa-android"></i> Pixel / Stock</button>
+                    <button class="device-tab-btn" data-target="os-xiaomi"><i class="fa-solid fa-bolt"></i> Xiaomi / Redmi</button>
+                    <button class="device-tab-btn" data-target="os-realme"><i class="fa-solid fa-layer-group"></i> Oppo / Vivo / Realme</button>
+                    <button class="device-tab-btn" data-target="os-ios"><i class="fa-brands fa-apple"></i> iPhone (iOS 18+)</button>
+                </div>
+
+                <div class="device-guides-container">
+                    <!-- Samsung Guide -->
+                    <div id="os-samsung" class="device-guide-panel active">
+                        <div class="guide-steps-list">
+                            <div class="guide-step">
+                                <span class="step-num">1</span>
+                                <div class="step-content">
+                                    <h5>Open Phone Settings</h5>
+                                    <p>Go to <strong>Settings</strong> &rarr; select <strong>Lock screen and AOD</strong> (or <em>Lock screen</em>).</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">2</span>
+                                <div class="step-content">
+                                    <h5>Tap Shortcuts</h5>
+                                    <p>Tap on <strong>Shortcuts</strong> at the bottom of the lock screen preview card.</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">3</span>
+                                <div class="step-content">
+                                    <h5>Select Left or Right Shortcut</h5>
+                                    <p>Tap the <strong>Left shortcut</strong> (currently set to 📞 <em>Phone Call</em>) or Right shortcut (📷 <em>Camera</em>).</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">4</span>
+                                <div class="step-content">
+                                    <h5>Select GuardianSOS</h5>
+                                    <p>Scroll through installed apps, select <strong>GuardianSOS</strong>, and save!</p>
+                                    <div class="tip-tag"><i class="fa-solid fa-circle-check"></i> Done! Now GuardianSOS sits right at the bottom corner of your lock screen for instant 1-tap SOS access.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pixel / Stock Guide -->
+                    <div id="os-stock" class="device-guide-panel hidden">
+                        <div class="guide-steps-list">
+                            <div class="guide-step">
+                                <span class="step-num">1</span>
+                                <div class="step-content">
+                                    <h5>Long Press Lock Screen</h5>
+                                    <p>Lock your phone, wake the screen, and press & hold anywhere on the lock screen wallpaper.</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">2</span>
+                                <div class="step-content">
+                                    <h5>Customize Lock Screen</h5>
+                                    <p>Tap <strong>Customize lock screen</strong> at the bottom, then tap <strong>Shortcuts</strong>.</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">3</span>
+                                <div class="step-content">
+                                    <h5>Set Left / Right Shortcut</h5>
+                                    <p>Choose <strong>Left shortcut</strong> or <strong>Right shortcut</strong>, and pick <strong>GuardianSOS</strong>.</p>
+                                    <div class="tip-tag"><i class="fa-solid fa-circle-check"></i> GuardianSOS icon is now on your stock Android lock screen!</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Xiaomi / Redmi / Poco Guide -->
+                    <div id="os-xiaomi" class="device-guide-panel hidden">
+                        <div class="guide-steps-list">
+                            <div class="guide-step">
+                                <span class="step-num">1</span>
+                                <div class="step-content">
+                                    <h5>Open Lock Screen Settings</h5>
+                                    <p>Go to <strong>Settings</strong> &rarr; <strong>Lock screen</strong> (or <em>Always on display & Lock screen</em>).</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">2</span>
+                                <div class="step-content">
+                                    <h5>Customize Lock Screen Shortcuts</h5>
+                                    <p>Select <strong>Lock screen shortcuts</strong> or <em>Bottom Shortcuts</em>.</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">3</span>
+                                <div class="step-content">
+                                    <h5>Replace Call/Camera with GuardianSOS</h5>
+                                    <p>Select <strong>Left/Right Shortcut</strong> and pick <strong>GuardianSOS</strong> from installed apps.</p>
+                                    <div class="tip-tag"><i class="fa-solid fa-circle-check"></i> Lock screen shortcut configured for MIUI / HyperOS!</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Realme / Oppo / Vivo Guide -->
+                    <div id="os-realme" class="device-guide-panel hidden">
+                        <div class="guide-steps-list">
+                            <div class="guide-step">
+                                <span class="step-num">1</span>
+                                <div class="step-content">
+                                    <h5>Open Settings</h5>
+                                    <p>Go to <strong>Settings</strong> &rarr; <strong>Lock Screen & Wallpaper</strong> &rarr; <strong>Lock Screen Settings</strong>.</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">2</span>
+                                <div class="step-content">
+                                    <h5>Change Lock Screen Shortcut</h5>
+                                    <p>Tap <strong>Left shortcut</strong> or <strong>Right shortcut</strong> (where Phone Call icon is located).</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">3</span>
+                                <div class="step-content">
+                                    <h5>Select GuardianSOS</h5>
+                                    <p>Choose <strong>GuardianSOS</strong> to enable instant lock screen access.</p>
+                                    <div class="tip-tag"><i class="fa-solid fa-circle-check"></i> GuardianSOS icon now active on ColorOS / Funtouch UI!</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- iPhone Guide -->
+                    <div id="os-ios" class="device-guide-panel hidden">
+                        <div class="guide-steps-list">
+                            <div class="guide-step">
+                                <span class="step-num">1</span>
+                                <div class="step-content">
+                                    <h5>Add to Home Screen via Safari</h5>
+                                    <p>In Safari, tap the <strong>Share button</strong> (<i class="fa-solid fa-arrow-up-from-bracket"></i>) &rarr; select <strong>Add to Home Screen</strong>.</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">2</span>
+                                <div class="step-content">
+                                    <h5>Customize Lock Screen (iOS 18+)</h5>
+                                    <p>Lock your iPhone, wake the screen, long-press the lock screen, and tap <strong>Customize</strong> &rarr; <strong>Lock Screen</strong>.</p>
+                                </div>
+                            </div>
+                            <div class="guide-step">
+                                <span class="step-num">3</span>
+                                <div class="step-content">
+                                    <h5>Replace Torch/Camera Icon</h5>
+                                    <p>Tap the <strong>minus (-) icon</strong> on the bottom left/right control button, tap <strong>(+) Add</strong> &rarr; select <strong>Open App: GuardianSOS</strong>.</p>
+                                    <div class="tip-tag"><i class="fa-solid fa-circle-check"></i> iOS Lock Screen shortcut active!</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONBOARDING & PROJECT REVIEW SETUP WIZARD MODAL -->
+    <div id="onboarding-modal" class="modal-overlay hidden">
+        <div class="modal-box glass-panel modal-lg onboarding-box">
+            <!-- Stepper Progress Header -->
+            <div class="onboarding-header">
+                <div class="brand-mini">
+                    <i class="fa-solid fa-shield-halved brand-logo"></i>
+                    <h2>Guardian<span>SOS</span> <span class="badge-setup">Initial Setup</span></h2>
+                </div>
+                <button id="close-onboarding-btn" class="close-btn">&times;</button>
+            </div>
+
+            <div class="onboarding-stepper-bar">
+                <div class="stepper-step active" data-step="1">
+                    <div class="stepper-bubble">1</div>
+                    <span class="stepper-label">System</span>
+                </div>
+                <div class="stepper-line"></div>
+                <div class="stepper-step" data-step="2">
+                    <div class="stepper-bubble">2</div>
+                    <span class="stepper-label">Contacts</span>
+                </div>
+                <div class="stepper-line"></div>
+                <div class="stepper-step" data-step="3">
+                    <div class="stepper-bubble">3</div>
+                    <span class="stepper-label">Medical ID</span>
+                </div>
+                <div class="stepper-line"></div>
+                <div class="stepper-step" data-step="4">
+                    <div class="stepper-bubble">4</div>
+                    <span class="stepper-label">Lock Screen</span>
+                </div>
+                <div class="stepper-line"></div>
+                <div class="stepper-step" data-step="5">
+                    <div class="stepper-bubble">5</div>
+                    <span class="stepper-label">Ready</span>
+                </div>
+            </div>
+
+            <!-- Wizard Steps Body -->
+            <div class="onboarding-body">
+                <!-- Step 1: System & Permissions -->
+                <div id="onboarding-step-1" class="onboarding-step-card active">
+                    <div class="onboarding-hero">
+                        <div class="hero-icon-pulse">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <h3>Welcome to GuardianSOS</h3>
+                        <p>Your Personal Emergency Response System. Let's configure your safety shield in 60 seconds.</p>
+                    </div>
+
+                    <div class="permission-check-list">
+                        <div class="perm-card">
+                            <div class="perm-icon"><i class="fa-solid fa-location-crosshairs text-success"></i></div>
+                            <div class="perm-info">
+                                <h4>GPS Location Tracking</h4>
+                                <p>Used to send exact coordinates to responders during emergency alerts.</p>
+                            </div>
+                            <button id="onboarding-grant-gps-btn" class="secondary-btn sm-btn"><i class="fa-solid fa-circle-check"></i> Grant GPS</button>
+                        </div>
+                        <div class="perm-card">
+                            <div class="perm-icon"><i class="fa-solid fa-volume-high text-danger"></i></div>
+                            <div class="perm-info">
+                                <h4>Emergency Audio Synthesizer</h4>
+                                <p>Enables loud emergency siren during active SOS triggers.</p>
+                            </div>
+                            <span class="perm-status-badge"><i class="fa-solid fa-check"></i> Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Emergency Contacts -->
+                <div id="onboarding-step-2" class="onboarding-step-card hidden">
+                    <div class="onboarding-step-title">
+                        <i class="fa-solid fa-users text-primary"></i>
+                        <div>
+                            <h3>Add Primary Emergency Contacts</h3>
+                            <p>These contacts will receive immediate location alerts when SOS is triggered.</p>
+                        </div>
+                    </div>
+
+                    <div class="onboarding-contact-inputs">
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-user"></i> Primary Contact Name</label>
+                            <input type="text" id="ob-contact-name" placeholder="e.g. Mom, Alex Smith" value="Emergency Guardian">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-phone"></i> Phone Number</label>
+                            <input type="tel" id="ob-contact-phone" placeholder="e.g. +91 9876543210" value="+91 9876543210">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-heart"></i> Relationship</label>
+                            <input type="text" id="ob-contact-relation" placeholder="e.g. Family, Partner" value="Family Member">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Medical ID -->
+                <div id="onboarding-step-3" class="onboarding-step-card hidden">
+                    <div class="onboarding-step-title">
+                        <i class="fa-solid fa-notes-medical text-danger"></i>
+                        <div>
+                            <h3>Configure Emergency Medical Profile</h3>
+                            <p>Critical info for paramedics & first responders during medical emergencies.</p>
+                        </div>
+                    </div>
+
+                    <div class="onboarding-medical-inputs">
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="ob-med-name" placeholder="Your Full Name" value="Alex Johnson">
+                            </div>
+                            <div class="form-group">
+                                <label>Blood Type</label>
+                                <select id="ob-med-blood">
+                                    <option value="O+">O positive (O+)</option>
+                                    <option value="A+">A positive (A+)</option>
+                                    <option value="B+">B positive (B+)</option>
+                                    <option value="AB+">AB positive (AB+)</option>
+                                    <option value="O-">O negative (O-)</option>
+                                    <option value="A-">A negative (A-)</option>
+                                    <option value="B-">B negative (B-)</option>
+                                    <option value="AB-">AB negative (AB-)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Allergies / Conditions</label>
+                            <input type="text" id="ob-med-allergies" placeholder="e.g. Penicillin allergy, Asthma" value="No major allergies declared">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Lock Screen Shortcut -->
+                <div id="onboarding-step-4" class="onboarding-step-card hidden">
+                    <div class="onboarding-step-title">
+                        <i class="fa-solid fa-mobile-screen-button text-warning"></i>
+                        <div>
+                            <h3>Lock Screen One-Tap SOS Access</h3>
+                            <p>Place GuardianSOS right on your phone's bottom lock screen corner (replacing call icon).</p>
+                        </div>
+                    </div>
+
+                    <div class="lockscreen-preview-box">
+                        <div class="mock-phone-lockscreen">
+                            <div class="phone-time">19:42</div>
+                            <div class="phone-date">Monday, September 21</div>
+                            <div class="phone-bottom-bar">
+                                <div class="lock-shortcut active-glow">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                    <span>GuardianSOS</span>
+                                </div>
+                                <div class="lock-shortcut">
+                                    <i class="fa-solid fa-camera"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="lockscreen-quick-explain">
+                            <h5><i class="fa-solid fa-circle-info"></i> How it works:</h5>
+                            <p>1. Open Phone <strong>Settings &rarr; Lock Screen</strong>.</p>
+                            <p>2. Tap <strong>Shortcuts</strong> and select <strong>GuardianSOS</strong>.</p>
+                            <p>3. Tap icon anytime from locked phone to trigger SOS immediately!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5: Ready & Verification -->
+                <div id="onboarding-step-5" class="onboarding-step-card hidden">
+                    <div class="onboarding-hero">
+                        <div class="hero-icon-pulse success-pulse">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <h3>GuardianSOS is Fully Configured!</h3>
+                        <p>Your safety shield is active. In case of danger, tap the SOS button or use your lock screen shortcut.</p>
+                    </div>
+
+                    <div class="setup-summary-badge">
+                        <div class="sum-item"><i class="fa-solid fa-check text-success"></i> System Active</div>
+                        <div class="sum-item"><i class="fa-solid fa-check text-success"></i> GPS Signal Synced</div>
+                        <div class="sum-item"><i class="fa-solid fa-check text-success"></i> Contacts Configured</div>
+                        <div class="sum-item"><i class="fa-solid fa-check text-success"></i> Lock Screen Access Ready</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wizard Controls Footer -->
+            <div class="onboarding-footer">
+                <button id="ob-prev-btn" class="secondary-btn hidden"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                <div class="footer-spacer"></div>
+                <button id="ob-next-btn" class="primary-btn">Next Step <i class="fa-solid fa-arrow-right"></i></button>
+                <button id="ob-finish-btn" class="primary-btn success-btn hidden"><i class="fa-solid fa-shield-cat"></i> Finish & Launch App</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOCK SCREEN ACCESS SIMULATOR MODAL -->
+    <div id="lockscreen-simulator-modal" class="modal-overlay hidden lockscreen-sim-overlay">
+        <div class="lockscreen-sim-wallpaper">
+            <button id="close-lockscreen-sim-btn" class="sim-close-btn">&times; Exit Demo</button>
+            
+            <!-- Top Status Bar -->
+            <div class="sim-top-bar">
+                <span class="sim-carrier"><i class="fa-solid fa-shield-halved text-danger"></i> Guardian Protection</span>
+                <div class="sim-top-icons">
+                    <i class="fa-solid fa-wifi"></i>
+                    <i class="fa-solid fa-signal"></i>
+                    <i class="fa-solid fa-battery-full"></i>
+                </div>
+            </div>
+
+            <!-- Clock & Date -->
+            <div class="sim-clock-container">
+                <div id="sim-clock-time" class="sim-clock-time">20:26</div>
+                <div id="sim-clock-date" class="sim-clock-date">Monday, September 21</div>
+                <div class="sim-secure-badge"><i class="fa-solid fa-lock"></i> Phone Locked</div>
+            </div>
+
+            <!-- Lock Screen Prompt -->
+            <div class="sim-center-prompt">
+                <div class="sim-pulse-hint">
+                    <i class="fa-solid fa-angles-down animate-bounce"></i>
+                    <p>Tap <strong>GuardianSOS Icon</strong> at bottom left corner to trigger instant emergency access from lock screen</p>
+                </div>
+            </div>
+
+            <!-- Bottom Lock Screen Shortcuts Bar -->
+            <div class="sim-bottom-shortcuts">
+                <div id="sim-sos-shortcut-btn" class="sim-shortcut-item sim-sos-shortcut">
+                    <div class="sim-shortcut-pulse"></div>
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span class="sim-shortcut-tag">GuardianSOS</span>
+                </div>
+                
+                <div class="sim-home-indicator"></div>
+
+                <div class="sim-shortcut-item sim-camera-shortcut">
+                    <i class="fa-solid fa-camera"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS Map Engine -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Custom JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>

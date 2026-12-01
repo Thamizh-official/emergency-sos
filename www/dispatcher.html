@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GuardianSOS - Dispatcher Monitor Console</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Inline styles to keep dashboard self-contained and clean -->
+    <style>
+        :root {
+            --bg-darker: #050609;
+            --bg-dark: #0b0c12;
+            --bg-card: rgba(22, 26, 44, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --color-primary: #ff2a5f;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-info: #3b82f6;
+            --glass-blur: blur(20px);
+            --border-radius-lg: 20px;
+            --border-radius-md: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-darker);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: rgba(11, 12, 18, 0.9);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: var(--glass-blur);
+            z-index: 100;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            font-size: 28px;
+            color: var(--color-primary);
+            filter: drop-shadow(0 0 10px rgba(255, 42, 95, 0.5));
+        }
+
+        .header-brand h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header-brand h1 span {
+            color: var(--color-primary);
+        }
+
+        .header-brand .console-badge {
+            background: rgba(255, 42, 95, 0.1);
+            color: var(--color-primary);
+            border: 1px solid rgba(255, 42, 95, 0.3);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-weight: 700;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .clock-badge {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-family: monospace;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 6px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-color);
+        }
+
+        .audio-toggle-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 10px 16px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .audio-toggle-btn.muted {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+            background: rgba(255, 42, 95, 0.08);
+        }
+
+        /* Main Console Grid */
+        .console-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 380px 1fr 400px;
+            height: calc(100vh - 72px);
+            overflow: hidden;
+        }
+
+        @media (max-width: 1200px) {
+            .console-container {
+                grid-template-columns: 320px 1fr;
+            }
+            .details-panel {
+                display: none; /* Hide or show as modal overlay */
+            }
+        }
+
+        /* Panels Base */
+        .console-panel {
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+        }
+
+        .panel-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .panel-header .count-badge {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        /* Alert List Panel (Left) */
+        .alerts-feed {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Custom Scrollbar for panel */
+        .alerts-feed::-webkit-scrollbar, .details-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .alerts-feed::-webkit-scrollbar-thumb, .details-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .alert-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 16px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.25s ease;
+        }
+
+        .alert-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.15);
+            background: rgba(22, 26, 44, 0.95);
+        }
+
+        .alert-card.active-selection {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 15px rgba(255, 42, 95, 0.15);
+            background: rgba(255, 42, 95, 0.03);
+        }
+
+        .alert-card.broadcasting {
+            border-left: 4px solid var(--color-primary);
+        }
+
+        .alert-card.dispatched {
+            border-left: 4px solid var(--color-warning);
+        }
+
+        .card-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .user-info h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .user-info p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 1px;
+        }
+
+        .status-pill {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .status-pill.red {
+            background: rgba(255, 42, 95, 0.12);
+            color: var(--color-primary);
+            border: 1px solid rgba(255, 42, 95, 0.25);
+            animation: cardAlertPulse 1.5s infinite alternate;
+        }
+
+        .status-pill.orange {
+            background: rgba(245, 158, 11, 0.12);
+            color: var(--color-warning);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        @keyframes cardAlertPulse {
+            0% { box-shadow: 0 0 0 rgba(255, 42, 95, 0); }
+            100% { box-shadow: 0 0 10px rgba(255, 42, 95, 0.3); }
+        }
+
+        .triage-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 10px;
+            border-radius: 50px;
+            margin-top: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-details-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .card-details-row span i {
+            margin-right: 4px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 40px 24px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Map Panel (Middle) */
+        .map-panel {
+            height: 100%;
+            position: relative;
+        }
+
+        #console-map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Details Panel (Right) */
+        .details-panel {
+            border-left: 1px solid var(--border-color);
+            border-right: none;
+            width: 400px;
+        }
+
+        .details-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .detail-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 16px;
+        }
+
+        .detail-card-title {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-card-title i {
+            color: var(--color-primary);
+        }
+
+        .detail-profile-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .detail-avatar {
+            width: 48px;
+            height: 48px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .detail-avatar.broadcasting {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+            background: rgba(255, 42, 95, 0.08);
+        }
+
+        .detail-name h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .detail-name p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .info-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .info-cell label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .info-cell span {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .bullet-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-left: 4px;
+        }
+
+        .bullet-item {
+            font-size: 13px;
+            line-height: 1.4;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .bullet-item i {
+            color: var(--color-success);
+            margin-top: 3px;
+            font-size: 12px;
+        }
+
+        .ai-triage-box {
+            border-left: 3px solid var(--color-primary);
+            padding-left: 12px;
+            margin-bottom: 12px;
+        }
+
+        .ai-triage-box h4 {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--color-primary);
+            margin-bottom: 4px;
+        }
+
+        .ai-triage-box p {
+            font-size: 13px;
+            line-height: 1.4;
+            color: var(--text-primary);
+        }
+
+        .contacts-flex {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .contact-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .contact-row-info h5 {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .contact-row-info p {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .contact-phone-btn {
+            color: var(--color-success);
+            text-decoration: none;
+            font-size: 14px;
+            background: rgba(16, 185, 129, 0.1);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .contact-phone-btn:hover {
+            background: var(--color-success);
+            color: white;
+        }
+
+        .dispatch-actions {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+        }
+
+        .btn-dispatch {
+            background: var(--color-warning);
+            color: #000;
+        }
+
+        .btn-dispatch:hover {
+            background: #e08e00;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.2);
+        }
+
+        .btn-resolve {
+            background: var(--color-success);
+            color: #000;
+        }
+
+        .btn-resolve:hover {
+            background: #0d9668;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+        }
+
+        /* Visual dark tiles override for Leaflet */
+        .leaflet-tile-container {
+            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+        }
+
+        /* Pulsing incident icon */
+        .custom-map-icon {
+            background: none !important;
+            border: none !important;
+        }
+        .marker-pulse-wrapper {
+            position: relative;
+            width: 30px;
+            height: 30px;
+        }
+        .marker-core {
+            width: 14px;
+            height: 14px;
+            background-color: var(--color-primary);
+            border: 2.5px solid white;
+            border-radius: 50%;
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 5;
+            box-shadow: 0 0 10px var(--color-primary);
+        }
+        .marker-pulse-ring {
+            width: 30px;
+            height: 30px;
+            border: 3px solid var(--color-primary);
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            animation: mapIconPulse 1.5s ease-out infinite;
+        }
+        @keyframes mapIconPulse {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header bar -->
+    <header>
+        <div class="header-brand">
+            <i class="fa-solid fa-tower-broadcast brand-logo"></i>
+            <h1>Guardian<span>SOS</span></h1>
+            <span class="console-badge">Dispatch Monitor</span>
+        </div>
+        <div class="header-controls">
+            <div id="clock" class="clock-badge">00:00:00</div>
+            <button id="audio-toggle" class="audio-toggle-btn">
+                <i class="fa-solid fa-volume-high"></i> Sound Alarm Active
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="console-container">
+        
+        <!-- Left Feed Panel -->
+        <div class="console-panel">
+            <div class="panel-header">
+                <h2>Active Emergencies</h2>
+                <span id="alerts-count" class="count-badge">0 Active</span>
+            </div>
+            <div id="alerts-feed" class="alerts-feed">
+                <!-- Loaded dynamically -->
+                <div class="empty-state">
+                    <i class="fa-solid fa-shield-heart empty-icon"></i>
+                    <p>No active emergency broadcasts. Safety channels clear.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Map Panel -->
+        <div class="console-panel map-panel">
+            <div id="console-map"></div>
+        </div>
+
+        <!-- Right Info Panel -->
+        <div id="details-panel" class="console-panel details-panel">
+            <div class="panel-header">
+                <h2>Emergency Profile</h2>
+            </div>
+            <div id="details-content" class="details-content">
+                <!-- Loaded dynamically on selection -->
+                <div class="empty-state">
+                    <i class="fa-solid fa-arrow-pointer empty-icon"></i>
+                    <p>Select an active emergency card from the list to view profile, live contacts, and AI triage diagnostics.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Leaflet JS Map Engine -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        // Console states
+        let consoleState = {
+            alerts: [],
+            selectedAlertId: null,
+            map: null,
+            markers: {},
+            accuracyCircles: {},
+            audioMuted: false,
+            alarmAudioCtx: null,
+            pollingTimer: null
+        };
+
+        // Initialize clock
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            document.getElementById('clock').textContent = timeStr;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Synth audio alarm for new notifications
+        function triggerSirenSound() {
+            if (consoleState.audioMuted) return;
+            try {
+                if (!consoleState.alarmAudioCtx) {
+                    consoleState.alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const ctx = consoleState.alarmAudioCtx;
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+                // Play short warning beeps
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(880, ctx.currentTime); // High pitch
+                gain.gain.setValueAtTime(0.0, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start();
+                osc.stop(ctx.currentTime + 0.65);
+            } catch (e) {
+                console.error("Audio synth error:", e);
+            }
+        }
+
+        // Initialize Leaflet Map
+        function initMap() {
+            try {
+                // Default center to Chennai, India with zoom level 12 (No Leaflet attribution)
+                consoleState.map = L.map('console-map', { attributionControl: false }).setView([13.0827, 80.2707], 12);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(consoleState.map);
+
+                // Dynamically update view to user's real coordinates if browser permits
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition((pos) => {
+                        consoleState.map.setView([pos.coords.latitude, pos.coords.longitude], 13);
+                    }, (err) => {
+                        console.log("Dispatcher geolocation lookup bypassed: ", err);
+                    }, { timeout: 5000 });
+                }
+            } catch (e) {
+                console.error("Leaflet init error:", e);
+            }
+        }
+
+        // Fetch updates from API
+        async function fetchAlerts() {
+            try {
+                const res = await fetch('/api/alerts');
+                if (!res.ok) throw new Error("Server response error");
+                const data = await res.json();
+                
+                // Compare arrays for alarm trigger (if new alerts broadcasting)
+                const preActiveCount = consoleState.alerts.filter(a => a.status === 'Broadcasting').length;
+                const newActiveCount = data.alerts.filter(a => a.status === 'Broadcasting').length;
+                
+                if (newActiveCount > preActiveCount) {
+                    triggerSirenSound();
+                }
+
+                consoleState.alerts = data.alerts;
+                renderAlertList();
+                updateMapMarkers();
+                renderDetailsPanel();
+            } catch (e) {
+                console.warn("[Poll] Unable to sync with API. Check server status.", e);
+            }
+        }
+
+        // Render left card list
+        function renderAlertList() {
+            const container = document.getElementById('alerts-feed');
+            const countBadge = document.getElementById('alerts-count');
+            
+            // Filter out resolved alerts or list them? Let's display broadcasting and dispatched
+            const viewAlerts = consoleState.alerts.filter(a => a.status !== 'Resolved');
+            countBadge.textContent = `${viewAlerts.length} Active`;
+
+            if (viewAlerts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-shield-heart empty-icon"></i>
+                        <p>No active emergency broadcasts. Safety channels clear.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            viewAlerts.forEach(alert => {
+                const card = document.createElement('div');
+                card.className = `alert-card ${alert.status.toLowerCase()} ${alert.id === consoleState.selectedAlertId ? 'active-selection' : ''}`;
+                card.setAttribute('data-id', alert.id);
+                
+                const timeDiff = Math.round((new Date() - new Date(alert.lastUpdated)) / 1000);
+                const timeText = timeDiff < 60 ? 'Just now' : `${Math.floor(timeDiff/60)}m ago`;
+                
+                // Extract AI classification
+                let aiBadgeHTML = '';
+                if (alert.aiContext) {
+                    try {
+                        const parsed = typeof alert.aiContext === 'string' ? JSON.parse(alert.aiContext) : alert.aiContext;
+                        const category = parsed.category || "EMERGENCY";
+                        const severity = parsed.severity || "HIGH";
+                        const colorClass = severity === 'CRITICAL' || severity === 'HIGH' ? 'red' : 'orange';
+                        aiBadgeHTML = `<div class="triage-indicator"><i class="fa-solid fa-brain"></i> ${category} (${severity})</div>`;
+                    } catch(e) {
+                        aiBadgeHTML = `<div class="triage-indicator"><i class="fa-solid fa-brain"></i> AI Active</div>`;
+                    }
+                }
+
+                card.innerHTML = `
+                    <div class="card-header-row">
+                        <div class="user-info">
+                            <h3>${escapeHTML(alert.name)}</h3>
+                            <p>${escapeHTML(alert.phone)}</p>
+                        </div>
+                        <span class="status-pill ${alert.status === 'Broadcasting' ? 'red' : 'orange'}">${alert.status}</span>
+                    </div>
+                    ${aiBadgeHTML}
+                    <div class="card-details-row">
+                        <span><i class="fa-solid fa-clock"></i> ${timeText}</span>
+                        <span><i class="fa-solid fa-location-crosshairs"></i> ±${alert.accuracy}m</span>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => selectAlert(alert.id));
+                container.appendChild(card);
+            });
+        }
+
+        // Highlight and focus an alert
+        function selectAlert(id) {
+            consoleState.selectedAlertId = id;
+            renderAlertList();
+            renderDetailsPanel();
+
+            const alert = consoleState.alerts.find(a => a.id === id);
+            if (alert && consoleState.map) {
+                const pos = [alert.coordinates.lat, alert.coordinates.lng];
+                consoleState.map.setView(pos, 16);
+            }
+        }
+
+        // Update markers on Map
+        function updateMapMarkers() {
+            if (!consoleState.map) return;
+
+            const activeAlertsInMap = consoleState.alerts.filter(a => a.status !== 'Resolved');
+
+            // Remove markers for resolved alerts
+            Object.keys(consoleState.markers).forEach(id => {
+                if (!activeAlertsInMap.some(a => a.id === parseInt(id))) {
+                    consoleState.map.removeLayer(consoleState.markers[id]);
+                    consoleState.map.removeLayer(consoleState.accuracyCircles[id]);
+                    delete consoleState.markers[id];
+                    delete consoleState.accuracyCircles[id];
+                }
+            });
+
+            // Add or update active markers
+            activeAlertsInMap.forEach(alert => {
+                const pos = [alert.coordinates.lat, alert.coordinates.lng];
+                
+                if (consoleState.markers[alert.id]) {
+                    consoleState.markers[alert.id].setLatLng(pos);
+                    consoleState.accuracyCircles[alert.id].setLatLng(pos);
+                    consoleState.accuracyCircles[alert.id].setRadius(alert.accuracy);
+                } else {
+                    const customIcon = L.divIcon({
+                        className: 'custom-map-icon',
+                        html: `<div class="marker-pulse-wrapper"><div class="marker-core"></div><div class="marker-pulse-ring"></div></div>`,
+                        iconSize: [30, 30],
+                        iconAnchor: [15, 15]
+                    });
+
+                    const marker = L.marker(pos, { icon: customIcon }).addTo(consoleState.map)
+                        .bindPopup(`<b>${escapeHTML(alert.name)}</b><br>${escapeHTML(alert.phone)}<br>Status: ${alert.status}`);
+                    
+                    const circle = L.circle(pos, {
+                        radius: alert.accuracy,
+                        color: '#ff2a5f',
+                        fillColor: '#ff2a5f',
+                        fillOpacity: 0.12,
+                        weight: 1.5
+                    }).addTo(consoleState.map);
+
+                    consoleState.markers[alert.id] = marker;
+                    consoleState.accuracyCircles[alert.id] = circle;
+                }
+            });
+
+            // Initial center adjust if map has no focus
+            if (activeAlertsInMap.length > 0 && consoleState.map.getZoom() <= 2) {
+                const firstAlert = activeAlertsInMap[0];
+                consoleState.map.setView([firstAlert.coordinates.lat, firstAlert.coordinates.lng], 14);
+            }
+        }
+
+        // Render right info details panel
+        function renderDetailsPanel() {
+            const container = document.getElementById('details-content');
+            
+            if (!consoleState.selectedAlertId) {
+                showEmptyDetails();
+                return;
+            }
+
+            const alert = consoleState.alerts.find(a => a.id === consoleState.selectedAlertId);
+            if (!alert || alert.status === 'Resolved') {
+                consoleState.selectedAlertId = null;
+                showEmptyDetails();
+                return;
+            }
+
+            // Extract medical & contacts & AI variables
+            const med = alert.medicalId || {};
+            const contacts = alert.contacts || [];
+            
+            let aiTriageHTML = '<p>No AI triage analysis loaded yet.</p>';
+            let aiGuidanceHTML = '';
+            
+            if (alert.aiContext) {
+                try {
+                    const parsed = typeof alert.aiContext === 'string' ? JSON.parse(alert.aiContext) : alert.aiContext;
+                    aiTriageHTML = `
+                        <div class="ai-triage-box">
+                            <h4>${parsed.category || "AI TRIAGE SUMMARY"} (${parsed.severity || "HIGH"})</h4>
+                            <p>${parsed.summary || "Emergency incident reports received."}</p>
+                        </div>
+                    `;
+
+                    if (parsed.guidance && parsed.guidance.length > 0) {
+                        aiGuidanceHTML = `
+                            <div class="detail-card">
+                                <div class="detail-card-title"><i class="fa-solid fa-list-check"></i> AI Safety Guidance Dispatch</div>
+                                <div class="bullet-list">
+                                    ${parsed.guidance.map(step => `<div class="bullet-item"><i class="fa-solid fa-circle-play"></i> ${escapeHTML(step)}</div>`).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+                } catch(e) {
+                    aiTriageHTML = `<p>Error parsing AI summary data format.</p>`;
+                }
+            }
+
+            let contactsHTML = '<p style="font-size: 13px; color: var(--text-muted);">No emergency contacts configured.</p>';
+            if (contacts.length > 0) {
+                contactsHTML = `
+                    <div class="contacts-flex">
+                        ${contacts.map(c => `
+                            <div class="contact-row">
+                                <div class="contact-row-info">
+                                    <h5>${escapeHTML(c.name)}</h5>
+                                    <p>${escapeHTML(c.relation)} &bull; ${escapeHTML(c.phone)}</p>
+                                </div>
+                                <a href="tel:${c.phone}" class="contact-phone-btn"><i class="fa-solid fa-phone"></i></a>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <!-- Profile Header -->
+                <div class="detail-profile-header">
+                    <div class="detail-avatar broadcasting">
+                        <i class="fa-solid fa-house-signal"></i>
+                    </div>
+                    <div class="detail-name">
+                        <h3>${escapeHTML(alert.name)}</h3>
+                        <p>Status: <strong style="color: ${alert.status === 'Broadcasting' ? 'var(--color-primary)' : 'var(--color-warning)'}">${alert.status}</strong></p>
+                    </div>
+                </div>
+
+                <!-- Incident Location details -->
+                <div class="detail-card grid-2col">
+                    <div class="info-cell">
+                        <label>GPS Coordinates</label>
+                        <span>${alert.coordinates.lat.toFixed(6)}, ${alert.coordinates.lng.toFixed(6)}</span>
+                    </div>
+                    <div class="info-cell">
+                        <label>Accuracy</label>
+                        <span>±${alert.accuracy} meters</span>
+                    </div>
+                </div>
+
+                <!-- AI Triage Assessment -->
+                <div class="detail-card">
+                    <div class="detail-card-title"><i class="fa-solid fa-brain"></i> Dynamic AI Triage</div>
+                    ${aiTriageHTML}
+                </div>
+
+                <!-- AI Guidance steps -->
+                ${aiGuidanceHTML}
+
+                <!-- Medical Profile ID card -->
+                <div class="detail-card">
+                    <div class="detail-card-title"><i class="fa-solid fa-id-card"></i> Medical Profile ID</div>
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <div class="grid-2col">
+                            <div class="info-cell">
+                                <label>Blood Group</label>
+                                <span style="color: var(--color-primary); font-weight: 700;">${escapeHTML(med.blood || 'Unknown')}</span>
+                            </div>
+                            <div class="info-cell">
+                                <label>Allergies</label>
+                                <span>${escapeHTML(med.allergies || 'None declared')}</span>
+                            </div>
+                        </div>
+                        <div class="info-cell">
+                            <label>Conditions</label>
+                            <span>${escapeHTML(med.conditions || 'None declared')}</span>
+                        </div>
+                        <div class="info-cell">
+                            <label>Active Medications</label>
+                            <span>${escapeHTML(med.medications || 'None declared')}</span>
+                        </div>
+                        <div class="info-cell">
+                            <label>Special Notes</label>
+                            <span style="font-size:12px; color: var(--text-secondary);">${escapeHTML(med.notes || 'No extra notes.')}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emergency Contacts -->
+                <div class="detail-card">
+                    <div class="detail-card-title"><i class="fa-solid fa-users"></i> Emergency Contact List</div>
+                    ${contactsHTML}
+                </div>
+
+                <!-- Dispatch Console Controls -->
+                <div class="dispatch-actions">
+                    ${alert.status === 'Broadcasting' ? `
+                        <button class="btn-dispatch" onclick="updateAlertStatus(${alert.id}, 'Dispatched')">
+                            <i class="fa-solid fa-truck-medical"></i> Dispatch First Responders
+                        </button>
+                    ` : ''}
+                    <button class="btn-resolve" onclick="updateAlertStatus(${alert.id}, 'Resolved')">
+                        <i class="fa-solid fa-circle-check"></i> Mark Safe & Deactivate SOS
+                    </button>
+                </div>
+            `;
+        }
+
+        function showEmptyDetails() {
+            document.getElementById('details-content').innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-solid fa-arrow-pointer empty-icon"></i>
+                    <p>Select an active emergency card from the list to view profile, live contacts, and AI triage diagnostics.</p>
+                </div>
+            `;
+        }
+
+        // Action: Update alert status on server
+        async function updateAlertStatus(id, status) {
+            try {
+                const res = await fetch(`/api/alerts/${id}/status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                
+                if (res.ok) {
+                    if (status === 'Resolved') {
+                        consoleState.selectedAlertId = null;
+                    }
+                    await fetchAlerts();
+                } else {
+                    alert("Failed to update status on server.");
+                }
+            } catch (e) {
+                console.error("API update error:", e);
+            }
+        }
+
+        // Helpers
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+        // Hook Audio alarm controls
+        const audioBtn = document.getElementById('audio-toggle');
+        audioBtn.addEventListener('click', () => {
+            consoleState.audioMuted = !consoleState.audioMuted;
+            if (consoleState.audioMuted) {
+                audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> Sound Alarm Muted';
+                audioBtn.classList.add('muted');
+            } else {
+                audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Sound Alarm Active';
+                audioBtn.classList.remove('muted');
+                // Play test tone
+                triggerSirenSound();
+            }
+        });
+
+        // Initialize dashboard
+        initMap();
+        fetchAlerts();
+        consoleState.pollingTimer = setInterval(fetchAlerts, 3000);
+    </script>
+</body>
+</html>
